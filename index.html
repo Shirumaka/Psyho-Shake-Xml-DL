@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>Secure Download</title>
+
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6305392143634328"
+crossorigin="anonymous"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+
+<script src="https://www.google.com/recaptcha/api.js" async defer></script>
+  
+<style>
+
+body{
+font-family:sans-serif;
+background:#f0f2f5;
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+margin:0;
+}
+
+.card{
+background:white;
+padding:30px;
+border-radius:10px;
+width:350px;
+box-shadow:0 10px 20px rgba(0,0,0,0.1);
+text-align:center;
+}
+
+.hidden{
+display:none;
+}
+
+input{
+width:100%;
+padding:10px;
+margin-top:15px;
+box-sizing:border-box;
+}
+
+button{
+width:100%;
+padding:10px;
+margin-top:10px;
+background:#007bff;
+color:white;
+border:none;
+border-radius:5px;
+cursor:pointer;
+}
+
+.status{
+margin-top:10px;
+color:#666;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="card">
+
+<div id="step1">
+
+<h3>人間確認</h3>
+
+<div class="g-recaptcha"
+data-sitekey="6LdgKqksAAAAABrQTP-KZiEuRdTX2DlScJKnpOTm"
+data-callback="captchaOK"></div>
+
+</div>
+
+<div id="step2" class="hidden">
+
+<h3>パスワード</h3>
+
+<input type="password" id="pw" placeholder="Password">
+
+<button onclick="unlock()">解除してダウンロード</button>
+
+<div class="status" id="status"></div>
+
+</div>
+
+<div id="step3" class="hidden">
+
+<p>認証成功</p>
+
+
+<ins class="adsbygoogle"
+style="display:block"
+data-ad-client="ca-pub-6305392143634328"
+data-ad-slot="1073987719"
+data-ad-format="auto"
+data-full-width-responsive="true"></ins>
+
+<script>
+(adsbygoogle = window.adsbygoogle || []).push({});
+</script>
+
+<p>ダウンロードを開始します</p>
+
+</div>
+
+</div>
+
+<script>
+
+const RAW_URL="https://raw.githubusercontent.com/Shirumaka/poskxmlja/refs/heads/main/data.enc";
+
+function captchaOK(){
+
+document.getElementById("step1").classList.add("hidden");
+document.getElementById("step2").classList.remove("hidden");
+
+}
+
+async function unlock(){
+
+const password=document.getElementById("pw").value;
+const status=document.getElementById("status");
+
+status.innerText="ファイル取得中...";
+
+try{
+
+const res=await fetch(RAW_URL);
+const encrypted=await res.text();
+
+status.innerText="復号中...";
+
+const bytes=CryptoJS.AES.decrypt(encrypted,password);
+const decrypted=bytes.toString(CryptoJS.enc.Utf8);
+
+if(!decrypted){
+
+throw new Error("password");
+
+}
+
+document.getElementById("step2").classList.add("hidden");
+document.getElementById("step3").classList.remove("hidden");
+
+const blob=new Blob([decrypted],{type:"application/zip"});
+const url=URL.createObjectURL(blob);
+
+const a=document.createElement("a");
+a.href=url;
+a.download="project.zip";
+a.click();
+
+}catch(e){
+
+status.innerText="パスワードが違うか復号に失敗しました";
+
+}
+
+}
+
+</script>
+
+</body>
+</html>
