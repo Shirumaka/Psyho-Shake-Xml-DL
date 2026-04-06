@@ -115,52 +115,51 @@ data-full-width-responsive="true"></ins>
 const RAW_URL="https://raw.githubusercontent.com/Shirumaka/poskxmlja/refs/heads/main/data.enc";
 
 function captchaOK(){
-
-document.getElementById("step1").classList.add("hidden");
-document.getElementById("step2").classList.remove("hidden");
-
+    document.getElementById("step1").classList.add("hidden");
+    document.getElementById("step2").classList.remove("hidden");
 }
 
 async function unlock(){
+    const password = document.getElementById("pw").value;
+    const status = document.getElementById("status");
 
-const password=document.getElementById("pw").value;
-const status=document.getElementById("status");
+    status.innerText = "ファイル取得中...";
 
-status.innerText="ファイル取得中...";
+    try {
+        const res = await fetch(RAW_URL);
+        const encrypted = await res.text();
 
-try{
+        status.innerText = "復号中...";
 
-const res=await fetch(RAW_URL);
-const encrypted=await res.text();
+        const decrypted = CryptoJS.AES.decrypt(encrypted, password);
 
-status.innerText="復号中...";
+        if (decrypted.sigBytes <= 0) {
+            throw new Error("password");
+        }
 
-const bytes=CryptoJS.AES.decrypt(encrypted,password);
-const decrypted=bytes.toString(CryptoJS.enc.Utf8);
+        const len = decrypted.sigBytes;
+        const words = decrypted.words;
+        const u8 = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+            u8[i] = (words[i >>> 2] >>> (24 - (i % 4) * 8)) & 0xff;
+        }
 
-if(!decrypted){
+        document.getElementById("step2").classList.add("hidden");
+        document.getElementById("step3").classList.remove("hidden");
 
-throw new Error("password");
+        const blob = new Blob([u8], {type: "application/zip"});
+        const url = URL.createObjectURL(blob);
 
-}
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "project.zip";
+        a.click();
 
-document.getElementById("step2").classList.add("hidden");
-document.getElementById("step3").classList.remove("hidden");
+        status.innerText = "ダウンロード完了";
 
-const blob=new Blob([decrypted],{type:"application/zip"});
-const url=URL.createObjectURL(blob);
-
-const a=document.createElement("a");
-a.href=url;
-a.download="project.zip";
-a.click();
-
-}catch(e){
-
-status.innerText="パスワードが違うか復号に失敗しました";
-
-}
-
+    } catch (e) {
+        status.innerText = "パスワードが違うか復号に失敗しました";
+    }
 }
 
 </script>
