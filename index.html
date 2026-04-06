@@ -115,51 +115,75 @@ data-full-width-responsive="true"></ins>
 const RAW_URL="https://raw.githubusercontent.com/Shirumaka/poskxmlja/refs/heads/main/data.enc";
 
 function captchaOK(){
-    document.getElementById("step1").classList.add("hidden");
-    document.getElementById("step2").classList.remove("hidden");
+
+document.getElementById("step1").classList.add("hidden");
+document.getElementById("step2").classList.remove("hidden");
+
 }
 
 async function unlock(){
-    const password = document.getElementById("pw").value;
-    const status = document.getElementById("status");
 
-    status.innerText = "ファイル取得中...";
+const password=document.getElementById("pw").value;
+const status=document.getElementById("status");
 
-    try {
-        const res = await fetch(RAW_URL);
-        const encrypted = await res.text();
+status.innerText="ファイル取得中...";
 
-        status.innerText = "復号中...";
+try{
 
-        const decrypted = CryptoJS.AES.decrypt(encrypted, password);
+const res=await fetch(RAW_URL);
+const encrypted=await res.text();
 
-        if (decrypted.sigBytes <= 0) {
-            throw new Error("password");
-        }
+status.innerText="復号中...";
 
-        const len = decrypted.sigBytes;
-        const words = decrypted.words;
-        const u8 = new Uint8Array(len);
-        for (let i = 0; i < len; i++) {
-            u8[i] = (words[i >>> 2] >>> (24 - (i % 4) * 8)) & 0xff;
-        }
+// 復号
+const decrypted=CryptoJS.AES.decrypt(encrypted,password);
 
-        document.getElementById("step2").classList.add("hidden");
-        document.getElementById("step3").classList.remove("hidden");
+// パスワードチェック
+if (decrypted.sigBytes <= 0) {
+    throw new Error("password");
+}
 
-        const blob = new Blob([u8], {type: "application/zip"});
-        const url = URL.createObjectURL(blob);
+// バイナリ変換 (修正の核心部分)
+const length = decrypted.sigBytes;
+const words = decrypted.words;
+const uint8Array = new Uint8Array(length);
+for (let i = 0; i < length; i++) {
+    uint8Array[i] = (words[i >>> 2] >>> (24 - (i % 4) * 8)) & 0xff;
+}
 
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "project.zip";
-        a.click();
-
-        status.innerText = "ダウンロード完了";
-
-    } catch (e) {
-        status.innerText = "パスワードが違うか復号に失敗しました";
+// もし元のデータがNode.jsでdata.toString("base64")を暗号化したものなら
+// さらにBase64デコードが必要な場合があります
+let finalData;
+try {
+    const textData = new TextDecoder().decode(uint8Array);
+    const binaryString = atob(textData);
+    const finalBuffer = new Uint8Array(binaryString.length);
+    for (let i = 0; i < binaryString.length; i++) {
+        finalBuffer[i] = binaryString.charCodeAt(i);
     }
+    finalData = finalBuffer;
+} catch (e) {
+    // Base64ではなかった場合は、そのままのバイナリを使用
+    finalData = uint8Array;
+}
+
+document.getElementById("step2").classList.add("hidden");
+document.getElementById("step3").classList.remove("hidden");
+
+const blob=new Blob([finalData],{type:"application/zip"});
+const url=URL.createObjectURL(blob);
+
+const a=document.createElement("a");
+a.href=url;
+a.download="project.zip";
+a.click();
+
+}catch(e){
+
+status.innerText="パスワードが違うか復号に失敗しました";
+
+}
+
 }
 
 </script>
